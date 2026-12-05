@@ -12,6 +12,7 @@ from hargassner_protocol import (  # noqa: E402
     FrameSplitter,
     FrameValidator,
     build_topics,
+    frame_diff,
     normalize_fields,
     slug,
 )
@@ -162,6 +163,13 @@ class TopicsTest(unittest.TestCase):
         self.assertEqual(slug("Fremdwärme"), "fremdwaerme")
         self.assertEqual(slug("HK1 Soll"), "hk1_soll")
         self.assertEqual(slug("  Außen-Temp. (gem.) "), "aussen_temp_gem")
+
+
+class FrameDiffTest(unittest.TestCase):
+    def test_diff(self):
+        self.assertEqual(frame_diff(["pm", "1", "2"], ["pm", "1", "3"]), [(2, "2", "3")])
+        self.assertEqual(frame_diff(["pm", "1"], ["pm", "1", "x"]), [(2, "", "x")])
+        self.assertEqual(frame_diff(["pm"], ["pm"]), [])
 
 
 if __name__ == "__main__":

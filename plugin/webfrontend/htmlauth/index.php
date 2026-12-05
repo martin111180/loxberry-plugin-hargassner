@@ -27,6 +27,7 @@ function default_config() {
 		'data_timeout_seconds' => 30,
 		'expected_fields' => 0,
 		'cleanup_retained' => true,
+		'snapshot_topics' => ['stoerung'],  // Momentaufnahme des Datensatzes im Log, wenn sich eines dieser Topics ändert
 		'loglevel' => 'INFO',
 		'mqtt' => ['use_loxberry' => true, 'host' => 'localhost', 'port' => 1883, 'user' => '', 'password' => ''],
 		'fields' => [],

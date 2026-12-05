@@ -13,7 +13,7 @@ Dieses Modul hat keine Abhängigkeiten und ist ohne Hardware testbar (tests/test
 from __future__ import annotations
 
 import re
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 
 FRAME_START = "pm"
 # Mehr Werte hat kein Hargassner-Datensatz – alles darüber ist Datenmüll (z. B. fehlendes "pm")
@@ -188,3 +188,11 @@ def build_topics(frame: List[str], fields: Dict[str, dict]) -> Dict[str, str]:
             if _allowed(bit_name) and 0 <= int(bit) < BIT_COUNT:
                 topics[bit_name] = "1" if number >> int(bit) & 1 else "0"
     return topics
+
+
+def frame_diff(old: List[str], new: List[str]) -> List[Tuple[int, str, str]]:
+    """Unterschiede zweier Datensätze als [(index, alt, neu)] – "" für Werte, die in einem fehlen."""
+    length = max(len(old), len(new))
+    padded_old = list(old) + [""] * (length - len(old))
+    padded_new = list(new) + [""] * (length - len(new))
+    return [(i, a, b) for i, (a, b) in enumerate(zip(padded_old, padded_new)) if a != b]

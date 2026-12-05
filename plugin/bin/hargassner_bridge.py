@@ -32,7 +32,7 @@ from typing import Any, Dict, List, Optional, Set
 import paho.mqtt.client as mqtt
 import serial
 
-from hargassner_protocol import FrameSplitter, FrameValidator, build_topics, normalize_fields
+from hargassner_protocol import FrameSplitter, FrameValidator, build_topics, frame_diff, normalize_fields, slug
 
 PLUGIN = "hargassner"
 LBHOMEDIR = os.environ.get("LBHOMEDIR", "REPLACELBHOMEDIR")  # Platzhalter, ersetzt der LoxBerry bei der Installation
@@ -41,6 +41,7 @@ LBHOMEDIR = os.environ.get("LBHOMEDIR", "REPLACELBHOMEDIR")  # Platzhalter, erse
 STATUS_FILE = "/dev/shm/loxberry-plugin-hargassner/status.json"
 STATUS_INTERVAL = 2.0
 LOG_SUMMARY_SECONDS = 3600  # stündliche Statuszeile im Log
+SNAPSHOT_FOLLOWUP_SECONDS = 60  # zweite Momentaufnahme nach einem Wechsel
 RETAINED_SCAN_SECONDS = 5.0
 
 DEFAULT_CONFIG: Dict[str, Any] = {
@@ -53,6 +54,8 @@ DEFAULT_CONFIG: Dict[str, Any] = {
     "data_timeout_seconds": 30,
     "expected_fields": 0,
     "cleanup_retained": True,
+    # Ändert sich eines dieser Topics, schreibt die Bridge den ganzen Datensatz ins Log (z. B. um die Störungsnummer zu finden)
+    "snapshot_topics": ["stoerung"],
     "loglevel": "INFO",
     "mqtt": {"use_loxberry": True, "host": "localhost", "port": 1883, "user": "", "password": ""},
     "fields": {},
@@ -332,6 +335,9 @@ class Bridge:
         self.values: List[str] = []
         self.scan_state = "pending" if cfg.get("cleanup_retained", True) else "off"
         self.scan_started = 0.0
+        self.snapshot_topics = [slug(t) for t in cfg.get("snapshot_topics") or [] if slug(t)]
+        self.snapshot_values: Dict[str, Optional[str]] = {}
+        self.snapshot_due: List[tuple] = []
 
     # --- Zustand
 
@@ -387,11 +393,43 @@ class Bridge:
             log.warning("Anzahl der Werte hat sich von %d auf %d geändert (Firmware-Update?)",
                         self.validator.relocked_from, len(frame))
         self.last_frame_time = time.time()
+        previous = self.values
         self.values = frame
         self.set_connected(True)
         self.set_error("")
-        for sub_topic, payload in build_topics(frame, self.fields).items():
+        topics = build_topics(frame, self.fields)
+        self.check_snapshots(topics, previous, frame)
+        for sub_topic, payload in topics.items():
             self.mqtt.publish(sub_topic, payload)
+
+    def check_snapshots(self, topics: Dict[str, str], previous: List[str], frame: List[str]) -> None:
+        """Ändert sich ein Topic aus snapshot_topics (z. B. "stoerung"), den ganzen Datensatz ins Log schreiben.
+
+        So lässt sich herausfinden, an welcher Stelle die Steuerung zusätzliche Informationen (z. B. die
+        Störungsnummer) mitschickt: Aufnahme beim Wechsel und noch einmal 60 s später.
+        """
+        now = time.time()
+        for topic in self.snapshot_topics:
+            value = topics.get(topic)
+            old = self.snapshot_values.get(topic)
+            self.snapshot_values[topic] = value
+            if value is None or old is None or value == old:
+                continue
+            log.warning("Momentaufnahme: %s wechselt von %s auf %s", topic, old, value)
+            self.log_frame(frame, previous, "vorheriger Datensatz")
+            self.snapshot_due.append((now + SNAPSHOT_FOLLOWUP_SECONDS, topic, list(frame)))
+        while self.snapshot_due and now >= self.snapshot_due[0][0]:
+            _, topic, reference = self.snapshot_due.pop(0)
+            log.warning("Momentaufnahme: %s, %d s nach dem Wechsel", topic, SNAPSHOT_FOLLOWUP_SECONDS)
+            self.log_frame(frame, reference, "Datensatz beim Wechsel")
+
+    @staticmethod
+    def log_frame(frame: List[str], reference: List[str], reference_name: str) -> None:
+        log.warning("  Datensatz: %s", " ".join(f"{i}={v}" for i, v in enumerate(frame)))
+        changes = frame_diff(reference, frame) if reference else []
+        if changes:
+            log.warning("  Geändert gegenüber %s: %s", reference_name,
+                        ", ".join(f"{i}: {a} → {b}" for i, a, b in changes))
 
     def maintain_retained(self, now: float) -> None:
         if self.scan_state == "pending" and self.mqtt.connected and self.values:

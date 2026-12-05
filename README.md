@@ -36,6 +36,13 @@ Im MQTT Gateway wird daraus z. B. der Eingang `hargassner_stoerlampe`.
 2. „nur geänderte Werte“ anhaken und bei der nächsten Störung beobachten, welches Bit umspringt (die Bitzeile blinkt, ihr Zähler steigt).
 3. In der Bitzeile einen Namen eintragen, z. B. `Störlampe`. Im MQTT Gateway gibt es dann `hargassner_stoerlampe` (0/1). Kandidaten für die Bitbedeutungen stehen in [docs/protokoll.md](docs/protokoll.md).
 
+## Momentaufnahme bei Störungen
+
+Ändert sich das Topic `stoerung` (Einstellung `snapshot_topics` in `hargassner.json`, Vorgabe `["stoerung"]`), schreibt
+die Bridge den kompletten Datensatz ins Log – beim Wechsel und noch einmal 60 s später – samt allen Werten, die sich
+gegenüber vorher geändert haben. So findet man z. B. die Stelle der Störungsnummer: Nummer am Display ablesen und im Log
+suchen (Log: Plugin-Seite → **Log**, Einträge „Momentaufnahme“).
+
 ## Weitere Doku
 
 * [Prüfung der Gemini-Lösung und Umstieg von den alten Skripten](docs/pruefung-gemini.md)
