@@ -66,3 +66,10 @@ ist nur ein Anhaltspunkt:
   (`df1`, `ffff`). HSV15 hat fünf 8-Bit-Werte. Die Bitbedeutungen oben sind deshalb **Kandidaten**: Welche Bits
   bei der Hackgut-Steuerung was bedeuten, muss in der Live-Ansicht bestätigt werden (z. B. Pumpe HK1 schalten
   und schauen, welches Bit umspringt).
+
+## Bestätigte Zuordnungen der Hackgut-Anlage
+
+| Index | Bit | Bedeutung | Beleg |
+|---|---|---|---|
+| 82 | 11 | **Störung** (Kandidat) | 05.12.2026 während einer Störung dauerhaft 1 (Wert `928`/`2928`), am 13.10. ohne Störung 0 (`29`/`2029`). Eine andere Hargassner-Hackgutanlage ([bwurst/hargassner-monitor](https://github.com/bwurst/hargassner-monitor)) wertet die Störung ebenfalls mit `0x800` = Bit 11 aus. Endgültig bestätigt, wenn das Bit nach dem Quittieren auf 0 geht. |
+| 82 | 7 | **nicht** die Störlampe | Bleibt während der Störung 0 und schaltet sonst gelegentlich kurz – vermutlich ein Antrieb. Die HSV15-Belegung (Digitalwert 1, Bit 7 = Störlampe) gilt hier also nicht. |
