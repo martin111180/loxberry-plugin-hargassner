@@ -40,6 +40,7 @@ LBHOMEDIR = os.environ.get("LBHOMEDIR", "REPLACELBHOMEDIR")  # Platzhalter, erse
 # Gleicher Pfad wie $hg_statusfile in index.php.
 STATUS_FILE = "/dev/shm/loxberry-plugin-hargassner/status.json"
 STATUS_INTERVAL = 2.0
+LOG_SUMMARY_SECONDS = 3600  # stündliche Statuszeile im Log
 RETAINED_SCAN_SECONDS = 5.0
 
 DEFAULT_CONFIG: Dict[str, Any] = {
@@ -420,6 +421,8 @@ class Bridge:
             self.set_error(str(exc))
         backoff = 2.0
         next_status = next_republish = 0.0
+        next_summary = time.time() + LOG_SUMMARY_SECONDS
+        summary_ok = summary_rejected = 0
         while not self.stop_event.is_set():
             now = time.time()
             if now >= next_status:
@@ -430,6 +433,12 @@ class Bridge:
                     self.mqtt.republish_all()
                 next_republish = now + self.republish
             self.maintain_retained(now)
+            if now >= next_summary:
+                log.info("Status: %d gültige, %d verworfene Datensätze in der letzten Stunde, Heizung %s, MQTT %s",
+                         self.validator.accepted - summary_ok, self.validator.rejected - summary_rejected,
+                         "verbunden" if self.connected else "ohne Daten", "verbunden" if self.mqtt.connected else "getrennt")
+                summary_ok, summary_rejected = self.validator.accepted, self.validator.rejected
+                next_summary = now + LOG_SUMMARY_SECONDS
 
             if self.source is None:
                 self.stop_event.wait(STATUS_INTERVAL)
@@ -478,9 +487,37 @@ class Bridge:
 # ----------------------------------------------------------------------------
 
 
+class ReopeningRotatingFileHandler(RotatingFileHandler):
+    """RotatingFileHandler, der die Logdatei neu anlegt, wenn sie von außen gelöscht oder ersetzt wurde.
+
+    Der LoxBerry räumt den Log-Ordner (tmpfs) selbst auf. Ohne diese Prüfung schreibt die Bridge danach in die
+    gelöschte Datei weiter und im Log Manager erscheint nichts mehr (wie bei WatchedFileHandler, aber mit Rotation).
+    """
+
+    def _file_replaced(self) -> bool:
+        if self.stream is None:
+            return False
+        try:
+            on_disk = os.stat(self.baseFilename)
+        except FileNotFoundError:
+            return True
+        opened = os.fstat(self.stream.fileno())
+        return (on_disk.st_dev, on_disk.st_ino) != (opened.st_dev, opened.st_ino)
+
+    def emit(self, record: logging.LogRecord) -> None:
+        try:
+            if self._file_replaced():
+                self.stream.close()
+                self.stream = None  # FileHandler öffnet beim nächsten Schreiben neu
+                os.makedirs(os.path.dirname(self.baseFilename), exist_ok=True)
+        except OSError:
+            pass
+        super().emit(record)
+
+
 def setup_logging(logfile: str, level: str) -> None:
     os.makedirs(os.path.dirname(logfile), exist_ok=True)
-    handler = RotatingFileHandler(logfile, maxBytes=1_000_000, backupCount=3, encoding="utf-8")
+    handler = ReopeningRotatingFileHandler(logfile, maxBytes=1_000_000, backupCount=3, encoding="utf-8")
     handler.setFormatter(logging.Formatter("%(asctime)s %(levelname)s %(message)s"))
     root = logging.getLogger()
     root.handlers[:] = [handler]
