@@ -71,5 +71,5 @@ ist nur ein Anhaltspunkt:
 
 | Index | Bit | Bedeutung | Beleg |
 |---|---|---|---|
-| 82 | 11 | **Störung** (Kandidat) | 05.12.2026 während einer Störung dauerhaft 1 (Wert `928`/`2928`), am 13.10. ohne Störung 0 (`29`/`2029`). Eine andere Hargassner-Hackgutanlage ([bwurst/hargassner-monitor](https://github.com/bwurst/hargassner-monitor)) wertet die Störung ebenfalls mit `0x800` = Bit 11 aus. Endgültig bestätigt, wenn das Bit nach dem Quittieren auf 0 geht. |
+| 82 | 11 | **Störung** (bestätigt) | Am 05.12.2026 während einer Störung dauerhaft 1 (Wert `928`/`2928`), ohne Störung 0. Beim Quittieren ging das Bit um 07:51:44 auf 0 – eine Sekunde nach dem separat verdrahteten Störmeldekontakt der Heizung (1-Wire, 07:51:43). Eine andere Hargassner-Hackgutanlage ([bwurst/hargassner-monitor](https://github.com/bwurst/hargassner-monitor)) wertet die Störung ebenfalls mit `0x800` = Bit 11 aus. |
 | 82 | 7 | **nicht** die Störlampe | Bleibt während der Störung 0 und schaltet sonst gelegentlich kurz – vermutlich ein Antrieb. Die HSV15-Belegung (Digitalwert 1, Bit 7 = Störlampe) gilt hier also nicht. |
