@@ -61,7 +61,8 @@ ist nur ein Anhaltspunkt:
 * Der Anfang ist gleich aufgebaut, aber um eine Stelle verschoben: die Anlage hat an Index 1 einen zusätzlichen
   Wert (0/100). Danach Kesselzustand (2), O2 (3), Kesseltemperatur (4), Rauchgas (5), Außen aktuell (6) und
   gemittelt (7) – genau wie HSV15 Element 1–6.
-* Ab den Heizkreisen weicht die Reihenfolge ab (Anlage: 8/9 = HK1/HK2 Soll, 10/11 = HK1/HK2 Ist).
+* Heizkreise wie HSV15 erst Ist, dann Soll: 8/9 = HK1/HK2 Ist, 10/11 = HK1/HK2 Soll, 20/21 = HK3/HK4 Ist,
+  22/23 = HK3/HK4 Soll (siehe Abgleich mit dem Display unten).
 * Digitalwerte: Die Anlage sendet am Ende **sieben** Hex-Werte (Index 82–88), zum Teil mit mehr als 8 Bits
   (`df1`, `ffff`). HSV15 hat fünf 8-Bit-Werte. Die Bitbedeutungen oben sind deshalb **Kandidaten**: Welche Bits
   bei der Hackgut-Steuerung was bedeuten, muss in der Live-Ansicht bestätigt werden (z. B. Pumpe HK1 schalten
@@ -73,6 +74,29 @@ ist nur ein Anhaltspunkt:
 |---|---|---|---|
 | 82 | 11 | **Störung** (bestätigt) | Am 05.12.2026 während einer Störung dauerhaft 1 (Wert `928`/`2928`), ohne Störung 0. Beim Quittieren ging das Bit um 07:51:44 auf 0 – eine Sekunde nach dem separat verdrahteten Störmeldekontakt der Heizung (1-Wire, 07:51:43). Eine andere Hargassner-Hackgutanlage ([bwurst/hargassner-monitor](https://github.com/bwurst/hargassner-monitor)) wertet die Störung ebenfalls mit `0x800` = Bit 11 aus. |
 | 82 | 7 | **nicht** die Störlampe | Bleibt während der Störung 0 und schaltet sonst gelegentlich kurz – vermutlich ein Antrieb. Die HSV15-Belegung (Digitalwert 1, Bit 7 = Störlampe) gilt hier also nicht. |
+
+### Abgleich mit dem Display (06.12.2026, Steuerung „HSV30-50 RA/RAP“, Software SMS V5.1d)
+
+Display-Seiten fotografiert und mit dem Datensatz 1–2 Minuten später verglichen:
+
+| Index | Bedeutung | Display | Datensatz |
+|---|---|---|---|
+| 1 | Luft (Gebläse) | 60 % | 60 |
+| 3 / 47 | O2 Ist / O2 Soll | 8,6 / 10 % | 8,0 / 10,0 |
+| 4 / 15 | Kesseltemperatur / Kessel-Soll | 70 / 69 ° | 70 / 69 |
+| 5 | Rauchgas | 166 ° | 171 |
+| 6 / 7 | Außen aktuell / gemittelt | −2 / −3 ° | −1,7 / −3,0 |
+| 8 / 10 | HK1 Ist / Soll | 38 / 38 ° | 37,8 / 38,3 |
+| 9 / 11 | HK2 Ist / Soll | 44 / 43 ° | 43,5 / 43,3 |
+| 20 / 22 | HK3 Ist / Soll | 37 / **52** ° | 39,4 / **52,6** |
+| 21 / 23 | HK4 Ist / Soll | 39 / 37 ° | 38,6 / 37,2 |
+| 12 | Rücklauf Ist | 65 ° | 65 |
+| 13 | Boiler Ist | 46 ° | 46 |
+| 14 | Fördermenge (Einschub) | 42 % | 41 |
+
+Eindeutig ist HK3 Soll = Index 22; die übrigen Heizkreise folgen demselben Muster. Nicht im Datenstrom:
+Boiler-Soll, Rücklauf-Soll, die Heizgrenzen und die Anzeigen „F“/„K“ auf der Verbrennungsseite. Fremdwärme 22 °
+passt zu Index 38 (21) oder 41 (22), beide waren konstant.
 
 **Keine Fehlernummer im Datenstrom:** Bei den Störungen am 06.12.2026 (05:59 bis 07:18 und ab 08:29, Display: „Störung
 Nr. 0039 – Batterie leer“) hat die Momentaufnahme
