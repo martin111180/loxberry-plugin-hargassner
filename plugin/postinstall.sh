@@ -25,5 +25,11 @@ echo "<OK> $("$PDATA/venv/bin/python" --version), $("$PDATA/venv/bin/python" -c 
 
 chmod 600 "$PCONFIG/hargassner.json"
 
-"$PBIN/service.sh" restart
+# Bei einem Update liegt hier noch die Standardkonfiguration – die Bridge startet erst
+# postupgrade.sh, nachdem die gesicherte Konfiguration zurückgespielt ist
+if [ -d "/tmp/${1##*/}_upgrade" ]; then
+	echo "<INFO> Update: Bridge startet nach dem Wiederherstellen der Konfiguration"
+else
+	"$PBIN/service.sh" restart
+fi
 exit 0

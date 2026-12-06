@@ -40,8 +40,8 @@ Im MQTT Gateway wird daraus z. B. der Eingang `hargassner_stoerlampe`.
 
 Ändert sich das Topic `stoerung` (Einstellung `snapshot_topics` in `hargassner.json`, Vorgabe `["stoerung"]`), schreibt
 die Bridge den kompletten Datensatz ins Log – beim Wechsel und noch einmal 60 s später – samt allen Werten, die sich
-gegenüber vorher geändert haben. So findet man z. B. die Stelle der Störungsnummer: Nummer am Display ablesen und im Log
-suchen (Log: Plugin-Seite → **Log**, Einträge „Momentaufnahme“).
+gegenüber vorher geändert haben (Log: Plugin-Seite → **Log**, Einträge „Momentaufnahme“). Bei der Hackgut-Anlage
+steht die Störungsnummer nicht im Datenstrom (siehe [docs/protokoll.md](docs/protokoll.md)) – sie zeigt nur das Display.
 
 ## Weitere Doku
 
