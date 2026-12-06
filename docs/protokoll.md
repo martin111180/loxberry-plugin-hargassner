@@ -74,8 +74,11 @@ ist nur ein Anhaltspunkt:
 | 82 | 11 | **Störung** (bestätigt) | Am 05.12.2026 während einer Störung dauerhaft 1 (Wert `928`/`2928`), ohne Störung 0. Beim Quittieren ging das Bit um 07:51:44 auf 0 – eine Sekunde nach dem separat verdrahteten Störmeldekontakt der Heizung (1-Wire, 07:51:43). Eine andere Hargassner-Hackgutanlage ([bwurst/hargassner-monitor](https://github.com/bwurst/hargassner-monitor)) wertet die Störung ebenfalls mit `0x800` = Bit 11 aus. |
 | 82 | 7 | **nicht** die Störlampe | Bleibt während der Störung 0 und schaltet sonst gelegentlich kurz – vermutlich ein Antrieb. Die HSV15-Belegung (Digitalwert 1, Bit 7 = Störlampe) gilt hier also nicht. |
 
-**Keine Fehlernummer im Datenstrom:** Bei der Störung am 06.12.2026 (05:59 bis 07:18) hat die Momentaufnahme
+**Keine Fehlernummer im Datenstrom:** Bei den Störungen am 06.12.2026 (05:59 bis 07:18 und ab 08:29, Display: „Störung
+Nr. 0039 – Batterie leer“) hat die Momentaufnahme
 den kompletten Datensatz beim Wechsel, 60 s danach und beim Quittieren
-aufgezeichnet. Außer Bit 11 von Index 82 änderte sich kein Wert, der eine Fehlernummer sein könnte: Index 1
-(Kesselzustand) blieb 60, Index 81 sprang auch während der Störung zwischen 300 und 305, und Index 44/45 (0,0 → 0,7)
-verhalten sich wie Messwerte. Welche Störung vorliegt, zeigt nur das Display.
+aufgezeichnet. Außer Bit 11 von Index 82 änderte sich kein Wert, der eine Fehlernummer sein könnte: Index 1 blieb 60,
+Index 2 (Kesselzustand) blieb 1, Index 81 sprang auch während der Störung zwischen 300 und 305, und Index 44/45 (0,0 → 0,7)
+verhalten sich wie Messwerte. Weder 39 noch `27` (hex) kommt im Datensatz vor. Welche Störung vorliegt, zeigt nur
+das Display. Die Batterie-Störung ist nur eine Meldung: Der Kessel heizte währenddessen normal weiter (Kesselzustand
+unverändert, Rauchgas um 175 °C); die Steuerung setzt aber dasselbe Bit 11 und denselben Störmeldekontakt.
